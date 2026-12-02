@@ -1,0 +1,74 @@
+[
+  {
+    "programme": "football",
+    "title": "Netherlands v Scotland",
+    "creator": "Polygoon Hollands Nieuws / Netherlands Institute for Sound & Vision",
+    "source": "https://commons.wikimedia.org/wiki/File:INTERNATIONALE_VOETBALWEDSTRIJD_NEDERLAND_-_SCHOTLAND-PGM4011519.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/d/dd/INTERNATIONALE_VOETBALWEDSTRIJD_NEDERLAND_-_SCHOTLAND-PGM4011519.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "license": "Public domain",
+    "licenseURL": "https://commons.wikimedia.org/wiki/File:INTERNATIONALE_VOETBALWEDSTRIJD_NEDERLAND_-_SCHOTLAND-PGM4011519.webm",
+    "sourceStartSeconds": 28,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  },
+  {
+    "programme": "news",
+    "title": "This Week @NASA, 18 February 2022",
+    "creator": "NASA",
+    "source": "https://commons.wikimedia.org/wiki/File:This_Week_@NASA,_Feb._18,_2022.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/80/This_Week_%40NASA%2C_Feb._18%2C_2022.webm/This_Week_%40NASA%2C_Feb._18%2C_2022.webm.480p.vp9.webm",
+    "license": "Public domain",
+    "licenseURL": "https://commons.wikimedia.org/wiki/File:This_Week_@NASA,_Feb._18,_2022.webm",
+    "sourceStartSeconds": 10,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  },
+  {
+    "programme": "drama",
+    "title": "Valkaama",
+    "creator": "Tim Baumann and the Valkaama team",
+    "source": "https://www.valkaama.com/index.php?page=movie",
+    "download": "https://archive.org/download/valkaama/Valkaama_720p.mp4",
+    "license": "CC BY-SA 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceStartSeconds": 95,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  },
+  {
+    "programme": "cartoon",
+    "title": "Big Buck Bunny",
+    "creator": "Blender Foundation / Peach Open Movie Project",
+    "source": "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0",
+    "sourceStartSeconds": 67,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  },
+  {
+    "programme": "film",
+    "title": "Tears of Steel",
+    "creator": "Blender Foundation / Mango Open Movie Project",
+    "source": "https://commons.wikimedia.org/wiki/File:Tears_of_Steel_1080p.webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/cb/Tears_of_Steel_1080p.webm/Tears_of_Steel_1080p.webm.480p.vp9.webm",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0",
+    "sourceStartSeconds": 77,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  },
+  {
+    "programme": "game",
+    "title": "SuperTuxKart grand prix",
+    "creator": "kimden STK / SuperTuxKart team",
+    "source": "https://commons.wikimedia.org/wiki/File:SuperTuxKart_2.x_GP_with_24%25_handicap_and_road_tracks_(open_source_Mario_Kart-like_Linux_game).webm",
+    "download": "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/03/SuperTuxKart_2.x_GP_with_24%25_handicap_and_road_tracks_%28open_source_Mario_Kart-like_Linux_game%29.webm/SuperTuxKart_2.x_GP_with_24%25_handicap_and_road_tracks_%28open_source_Mario_Kart-like_Linux_game%29.webm.480p.vp9.webm",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0",
+    "sourceStartSeconds": 47,
+    "seconds": 60,
+    "transformation": "Silent, cropped to 16:9 and transcoded to 640 × 360 H.264 at 24 fps."
+  }
+]

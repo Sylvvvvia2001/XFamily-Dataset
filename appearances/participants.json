@@ -1,0 +1,129 @@
+{
+  "S01": {
+    "id": "S01",
+    "sourceCharacter": "Original house character",
+    "shell": "original"
+  },
+  "S02": {
+    "id": "S02",
+    "sourceCharacter": "Mixamo Shannon",
+    "shell": "donorBody",
+    "complexion": [
+      0.88,
+      0.81,
+      0.73
+    ],
+    "materials": {
+      "Ch38_body": {
+        "map": "S02-ch38_body.webp",
+        "cutout": false,
+        "normal": "S02-ch38_body-normal.webp"
+      },
+      "Ch38_hair": {
+        "map": "S02-ch38_hair.webp",
+        "cutout": true,
+        "normal": "S02-ch38_hair-normal.webp"
+      }
+    },
+    "handMap": "S02-hand.webp"
+  },
+  "S03": {
+    "id": "S03",
+    "sourceCharacter": "Mixamo Megan",
+    "shell": "existingOutfit",
+    "complexion": [
+      1.02,
+      0.93,
+      0.87
+    ],
+    "materials": {
+      "Ch22_body": {
+        "map": "S03-ch22_body.webp",
+        "cutout": false,
+        "normal": "S03-ch22_body-normal.webp"
+      },
+      "Ch22_hair": {
+        "map": "S03-ch22_hair.webp",
+        "cutout": true,
+        "normal": "S03-ch22_hair-normal.webp"
+      }
+    },
+    "handMap": null
+  },
+  "S04": {
+    "id": "S04",
+    "sourceCharacter": "Microsoft Rocketbox Male Adult 04",
+    "shell": "donorBody",
+    "complexion": [
+      0.62,
+      0.46,
+      0.36
+    ],
+    "materials": {
+      "m006_body": {
+        "map": "S04-m006_body.webp",
+        "cutout": false,
+        "normal": "S04-m006_body-normal.webp"
+      },
+      "m006_head": {
+        "map": "S04-m006_head.webp",
+        "cutout": false,
+        "normal": "S04-m006_head-normal.webp"
+      },
+      "m006_opacity": {
+        "map": "S04-m006_opacity.webp",
+        "cutout": true
+      }
+    },
+    "handMap": "S04-hand.webp"
+  },
+  "S05": {
+    "id": "S05",
+    "sourceCharacter": "Microsoft Rocketbox Female Adult 05",
+    "shell": "donorBody",
+    "complexion": [
+      0.96,
+      0.86,
+      0.8
+    ],
+    "materials": {
+      "f005_body": {
+        "map": "S05-f005_body.webp",
+        "cutout": false,
+        "normal": "S05-f005_body-normal.webp"
+      },
+      "f005_head": {
+        "map": "S05-f005_head.webp",
+        "cutout": false,
+        "normal": "S05-f005_head-normal.webp"
+      },
+      "f005_opacity": {
+        "map": "S05-f005_opacity.webp",
+        "cutout": true
+      }
+    },
+    "handMap": "S05-hand.webp"
+  },
+  "S06": {
+    "id": "S06",
+    "sourceCharacter": "Mixamo Leonard",
+    "shell": "donorBody",
+    "complexion": [
+      0.91,
+      0.79,
+      0.69
+    ],
+    "materials": {
+      "Ch31_body": {
+        "map": "S06-ch31_body.webp",
+        "cutout": false,
+        "normal": "S06-ch31_body-normal.webp"
+      },
+      "Ch31_hair": {
+        "map": "S06-ch31_hair.webp",
+        "cutout": true
+      }
+    },
+    "handMap": "S06-hand.webp"
+  }
+}

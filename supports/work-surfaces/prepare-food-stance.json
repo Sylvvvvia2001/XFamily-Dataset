@@ -1,0 +1,104 @@
+{
+  "id": "prepare-food-worktop.1",
+  "house": "v102",
+  "surface": "Sink__ContinuousCountertop",
+  "worktopHeightM": 0.956000030040741,
+  "frontEdgeX": -11.719320833683014,
+  "originalActorMatrix": [
+    [
+      -0.07631309709715983,
+      -0.9970839037971876,
+      0.0,
+      -11.232263755515865
+    ],
+    [
+      0.9970839037971876,
+      -0.07631309709715983,
+      0.0,
+      -1.4782352310763878
+    ],
+    [
+      0.0,
+      0.0,
+      0.9999999999999999,
+      0.02
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "actorMatrix": [
+    [
+      -0.07631309709715983,
+      -0.9970839037971876,
+      0.0,
+      -11.410263755515865
+    ],
+    [
+      0.9970839037971876,
+      -0.07631309709715983,
+      0.0,
+      -1.4782352310763878
+    ],
+    [
+      0.0,
+      0.0,
+      0.9999999999999999,
+      0.02
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "advanceM": 0.178,
+  "feetMidpointXY": [
+    -11.358000002808591,
+    -1.4500001814164731
+  ],
+  "minimumStanceClearanceM": 0.3586998386539104,
+  "minimumPalmInsetM": 0.017607223186189458,
+  "minimumCorePalmHeightAboveTopM": 0.09799036829218766,
+  "lowHandSkeletonClearanceM": 0.010504388984060142,
+  "corePalmSamples": 1128,
+  "coreXYBounds": [
+    [
+      -12.001293351117223,
+      -1.7862197929282817
+    ],
+    [
+      -11.736928056869203,
+      -1.3342632663081258
+    ]
+  ],
+  "source": {
+    "entry": {
+      "branch": "amass_cmu.80_17.prepare_food.standing__entry",
+      "file": "assets/80c4d332ae69bf9fc88f.bin",
+      "sha256": "80c4d332ae69bf9fc88f454e380038cb0f5ee6dc4e2f46611f8bb9bfdd0c4cb7",
+      "frames": 30
+    },
+    "core": {
+      "branch": "amass_cmu.80_17.prepare_food.standing__core",
+      "file": "assets/ceab925e78542614a792.bin",
+      "sha256": "ceab925e78542614a792576e0fc72afc7734bd73b97939adcd104b478df308a3",
+      "frames": 564
+    },
+    "exit": {
+      "branch": "amass_cmu.80_17.prepare_food.standing__exit",
+      "file": "assets/b66c600e7100989fde27.bin",
+      "sha256": "b66c600e7100989fde276d6be1f51a2b730253db2dc30c0f395e366f969c2e3c",
+      "frames": 50
+    }
+  },
+  "mesh": {
+    "scene": "1994222f872fc3a4e133515d66a1849af0d125404373af75e3e5329ad79387f1",
+    "geometry": "5de614c0b033b69d8475568982d0b4aa2954c940698f3494b6ae4bf1549e96d1"
+  },
+  "surfaceRule": "Both palm centres and their 14 mm planar margins must project onto solid countertop throughout the native working core. Keep low hand chains outside the front edge on entry and exit."
+}

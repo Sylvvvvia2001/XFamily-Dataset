@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pickup and placement review</title>
+<style>*{box-sizing:border-box}body{font:16px/1.5 system-ui;color:#20231e;margin:clamp(16px,4vw,60px) auto;padding:0 20px;max-width:1150px}h1{font-size:clamp(26px,4vw,40px);margin-bottom:0}p{max-width:80ch}select{padding:7px;margin:0 12px 12px 0}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:9px 12px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}td:first-child,td:nth-child(3){white-space:nowrap}a{color:#175a48}small{display:block;color:#555}.scroll{overflow:auto}</style>
+<h1>Pickup and placement review</h1><p><a href="detail/index.html">Review the 13 individually rescheduled handoffs</a></p><p id="stats"></p>
+<label>Result <select id="state"><option value="">All</option><option value="fixed">Within 1 m</option><option value="open">Still over 1 m</option><option value="round">Corrected in this round</option></select></label>
+<label>Object <select id="item"><option value="">All</option></select></label>
+<label>Participant <select id="person"><option value="">All</option></select></label>
+<p>Distances measure the handoff itself, from the resting object to the registered hold or back to its support. Carrying an object between stations is excluded. Links open just before the interaction.</p>
+<div class="scroll"><table><thead><tr><th>Date</th><th>Object and action</th><th>Before → after</th><th>Playback</th><th>Outstanding check</th></tr></thead><tbody id="body"></tbody></table></div>
+<script type="module">
+const data=await fetch('summary.json').then(r=>r.json()),get=id=>document.getElementById(id),rows=data.cases;
+get('stats').textContent=data.days+' dates checked · '+rows.length+' previously over 1 m · '+rows.filter(x=>x.fixed).length+' corrected · '+rows.filter(x=>!x.fixed).length+' still over 1 m';
+for(const [id,values] of [['item',rows.map(x=>x.key)],['person',rows.map(x=>x.day.split('@')[0])]])for(const v of [...new Set(values)].sort())get(id).add(new Option(v,v));
+function display(){
+ const body=get('body');body.replaceChildren();
+ for(const x of rows.filter(x=>(!get('state').value||(get('state').value==='round'?x.thisRound&&x.fixed:(x.fixed?'fixed':'open')===get('state').value))&&(!get('item').value||x.key===get('item').value)&&x.day.startsWith(get('person').value)).sort((a,b)=>Number(a.fixed)-Number(b.fixed)||b.before-a.before)){
+ const r=body.insertRow(),[p,d]=x.day.split('@');r.insertCell().textContent=p+' · '+d;r.insertCell().textContent=x.key+' · '+(x.kind==='acquire'?'Pick up':'Put down');r.insertCell().textContent=x.before.toFixed(2)+' → '+x.after.toFixed(2)+' m';
+ const cell=r.insertCell(),t=Math.max(x.t-10,Math.min(x.walk,x.t-1));
+ const links=[['free','Free view',t],['cameras','Cameras',t]];if(x.staging)links.push(['free','Watch preparation',x.staging.stageStart-.8]);for(const [v,label,at] of links){const a=document.createElement('a');a.textContent=label;a.href=(location.hostname.endsWith('github.io')?'../../../viewer/index.html':'../../../cohort-pages/site/viewer/index.html')+'?'+new URLSearchParams({participant:p,date:d,t:at.toFixed(2),view:v,focus:'actor'});cell.append(a,document.createTextNode(' '));}
+ r.insertCell().textContent=x.fixed?(x.staging?x.staging.seconds.toFixed(1)+' s reassigned from '+x.staging.donor:'—'):x.reasons.join(' / ')+(x.obstacle?' · '+x.obstacle:'');
+ }}
+for(const id of ['state','item','person'])get(id).onchange=display;get('state').value=new URLSearchParams(location.search).get('result')||'';display();
+</script></html>
