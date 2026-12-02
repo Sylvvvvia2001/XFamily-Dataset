@@ -1,3 +1,4 @@
+import {loadHouseTexture} from './fast-textures.js?v=startup-1';
 // Project-local PBR derivatives. The shared glTF geometry and source Blender House stay untouched.
 export async function createMaterialQuality(THREE, stats) {
  const manifest=await fetch('../materials/quality-textures.json',{cache:'no-store'}).then(r=>r.json());
@@ -6,7 +7,7 @@ export async function createMaterialQuality(THREE, stats) {
  const summary=stats.materialQuality;
  async function texture(rule,field,old,fallback){
   const color=field==='map',imageKey=rule.path+'|'+color;
-  if(!images.has(imageKey))images.set(imageKey,loader.loadAsync(new URL(rule.path,new URL("../materials/",location.href)).href).then(t=>{t.flipY=false;t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;}));
+  if(!images.has(imageKey))images.set(imageKey,loadHouseTexture(loader,new URL(rule.path,new URL("../materials/",location.href)).href).then(t=>{t.flipY=false;t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;return t;}));
   const basis=rule.baked?null:(old||fallback),sampling={wrapS:basis?.wrapS??THREE.RepeatWrapping,wrapT:basis?.wrapT??THREE.RepeatWrapping,channel:basis?.channel??rule.uv??0,rotation:basis?.rotation??0,offset:basis?.offset.toArray()??[0,0],repeat:basis?.repeat.toArray()??[1,1],center:basis?.center.toArray()??[0,0]};
   if(rule.udim_atlas){sampling.wrapS=sampling.wrapT=THREE.ClampToEdgeWrapping;sampling.offset=[0,0];sampling.repeat=rule.uv_scale;sampling.rotation=0;}
   const key=imageKey+'|'+JSON.stringify(sampling);

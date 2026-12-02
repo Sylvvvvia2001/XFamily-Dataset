@@ -15,18 +15,22 @@
     location.assign(next);
   };
   sequence.href = 'sequence.html' + location.search;
-  let bytes = 0, lastChange = Date.now(), failed = false;
+  let bytes = 0, savedBytes = 0, lastChange = Date.now(), failed = false;
   retry.onclick = () => location.reload();
   function update() {
     if (panel.hidden || failed) return;
-    const mb = (bytes / 1e6).toFixed(1);
+    const parts = [];
+    if (bytes) parts.push((bytes / 1e6).toFixed(1) + ' MB loaded');
+    if (savedBytes) parts.push((savedBytes / 1e6).toFixed(1) + ' MB from saved files');
     const waiting = Date.now() - lastChange > 30000;
-    detail.textContent = (bytes ? mb + ' MB of packed scene data received' : 'Connecting to playback assets') +
+    detail.textContent = (parts.length ? parts.join(' · ') : 'Opening playback assets') +
       (waiting ? ' · Still waiting for the next resource' : '');
     retry.hidden = !waiting;
   }
   const api = window.houseStartup = {
-    get packedBytes() { return bytes; },
+    get packedBytes() { return bytes + savedBytes; },
+    get savedBytes() { return savedBytes; },
+    reused(n) { savedBytes += n; lastChange = Date.now(); },
     stage(message) { if (!failed) { label.textContent = message; lastChange = Date.now(); update(); } },
     received(n) { bytes += n; lastChange = Date.now(); },
     fail(err) {
@@ -40,5 +44,5 @@
   window.addEventListener('error', e => { if(e.target === window && e.message) api.fail(e.message); });
   window.addEventListener('unhandledrejection', e => api.fail(e.reason));
   const timer = setInterval(() => { if (panel.hidden || failed) clearInterval(timer); else update(); }, 400);
-  import('./app.js?v=geometry-20261201-1').catch(api.fail);
+  import('./app.js?v=startup-20261202-1').catch(api.fail);
 })();

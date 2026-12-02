@@ -5,12 +5,12 @@ import {dressParticipant} from './participant-look.js';
 import {createFoodConsumption} from './food-consumption.js?v=separate-stock-1';
 import {fitDiningPlaces,bindDiningSeat} from '../supports/work-surfaces/dining-place.js';
 import {bindPrepareFood} from '../supports/work-surfaces/prepare-food-stance.js';
-import {fast} from './assets.js?v=participants-420-1';
+import {fast,prefetchPackedAsset} from './assets.js?v=load-cache-1';
 import {loadPairedHandoffs,applyPairedHandoffs} from '../supports/interaction/paired-handoffs.js?v=4';
 import {applyEpisodeReaches} from '../supports/interaction/episode-reach.js';
 import {applyTransferFit} from '../supports/interaction/transfer-fit.js';
-import {loadMotions} from './motions.js';
-import {installFastTextures} from './fast-textures.js';
+import {loadMotions} from './motions.js?v=parallel-start-1';
+import {installFastTextures,loadHouseTexture,enableFullTextureCache} from './fast-textures.js?v=startup-1';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {bindShortPauses,bindShortPauseProps} from './short-pauses.js';
 import {topMatches,attachPreservingWorld,createDoorGeometry,repairSurfaceLayers} from './scene-integrity.js?v=native-motion-04';
@@ -19,7 +19,7 @@ import {createSequenceRuntime as defaultSequenceRuntime} from './sequence-runtim
 
 import {createHouseLighting} from './lighting.js?v=native-motion-04';
 import {createDeviceDashboard} from './device-dashboard.js?v=device-clock-1';
-import {createMaterialQuality} from './material-quality.js?v=native-motion-04';
+import {createMaterialQuality} from './material-quality.js?v=startup-1';
 import {createRoutineDetails} from './runtime-details.js?v=device-clock-2';
 import {createEntryLanding} from './entry-landing.js';
 import * as THREE from 'three/webgpu';
@@ -70,12 +70,50 @@ for(const [name,offset] of [['previous-date',-1],['next-date',1]]){
 }
 $('participant-label').textContent=participant;
 const stats={visualVersion:4,availableDates:releases.length,participant,errors:[],sourceHouse:'v102',sourceWindow:['06:00:00','03:00:00 +1d'],ready:false};window.review={stats};window.addEventListener('error',e=>stats.errors.push(e.message));window.addEventListener('unhandledrejection',e=>{window.houseStartup.fail(e.reason);stats.errors.push(String(e.reason));});
-const [motion,data,house]=await Promise.all([dayBase+'motion.json',dayBase+'timeline.json','../house/analysis/house-export.json'].map(x=>fetch(x,{cache:'no-cache'}).then(r=>r.json())));if (data.participant!==participant || data.date!==selectedDay.date) throw Error('Participant or date mismatch in compiled playback.');$('date-label').textContent=data.date+' · HOUSE V102'+(selectedDay.reviewLabel?' · '+selectedDay.reviewLabel:selectedDay.status==='diagnostic_preview'?' · Diagnostic preview':'');$('sequence-link').href=selectedDay.sequence;$('timeline-link').href=selectedDay.sequence+'#devices';$('execution-link').href=selectedDay.executionDetails;const scene=new THREE.Scene();scene.background=new THREE.Color('#b7c2c7');const renderer=new THREE.WebGPURenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;await renderer.init();
+function dayJSON(name) {
+ return fetch(dayBase+name,{cache:'no-cache'}).then(response=>{
+  if(!response.ok)throw Error('Could not load '+name+' for '+participant+' ('+response.status+').');
+  return response.json();
+ });
+}
+function actorAsset(motion) {
+ return motion.actor.replace('../threejs-house-preview_01/phase01/actor/','../engine/phase01/actor/');
+}
+// Queue the exact packs the glTF loader will need. Decoding, material binding and
+// scene insertion remain in house order, including for transparent surfaces.
+async function warmScenePacks(motion,house) {
+ const urls=[];
+ for(const path of [...house.files.map(file=>'../house/'+file.path),actorAsset(motion)]) {
+  urls.push(path);
+  if(path.endsWith('.gltf'))urls.push(path.slice(0,-5)+'.bin');
+ }
+ urls.push('../materials/assets/wardrobe-closed.glb');
+ const queue=urls.values();
+ async function worker() {
+  for(const url of queue) {
+   // Ordinary loads retry and report failures; cache warming is best effort.
+   try {await prefetchPackedAsset(url);} catch {}
+  }
+ }
+ await Promise.all(Array.from({length:fast?3:2},worker));
+}
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b7c2c7');const renderer=new THREE.WebGPURenderer({canvas:$('scene'),antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(1.6,devicePixelRatio));renderer.toneMapping=THREE.AgXToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
+window.houseStartup.stage('Preparing the day, renderer and materials…');
+const dayInputs=Promise.all([
+ dayJSON('motion.json'),dayJSON('timeline.json'),
+ fetch('../house/analysis/house-export.json',{cache:'no-cache'}).then(response=>response.json())
+]).then(inputs=>{
+ const [motion,data,house]=inputs;
+ if(data.participant!==participant||data.date!==selectedDay.date)throw Error('Participant or date mismatch in compiled playback.');
+ void warmScenePacks(motion,house);
+ return inputs;
+});
+const [[motion,data,house],quality,pauseBindings,alignedLabels]=await Promise.all([
+ dayInputs,createMaterialQuality(THREE,stats),dayJSON('short-pauses.json'),
+ loadActivityLabels(participant,selectedDay.date),installFastTextures(THREE,fast),renderer.init()
+]);
+$('date-label').textContent=data.date+' · HOUSE V102'+(selectedDay.reviewLabel?' · '+selectedDay.reviewLabel:selectedDay.status==='diagnostic_preview'?' · Diagnostic preview':'');$('sequence-link').href=selectedDay.sequence;$('timeline-link').href=selectedDay.sequence+'#devices';$('execution-link').href=selectedDay.executionDetails;
 const env=new RoomEnvironment(),pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(env,.04).texture;scene.environmentIntensity=.40;env.dispose();const hemi=new THREE.HemisphereLight('#ecf4ff','#a18e70',1.0);scene.add(hemi);
-if(fast)window.houseStartup.stage('Downloading compact material textures…');
-await installFastTextures(THREE,fast);
-const quality=await createMaterialQuality(THREE,stats);
-const pauseBindings=await fetch(dayBase+'short-pauses.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Missing short-pause bindings for '+participant);return r.json()});
 bindShortPauses(motion,pauseBindings,participant,data.date);
 // A presentation rule. Source activity IDs, underlying motion and device clocks stay intact.
 function applyWakePrivacy(motion, activities) {
@@ -96,7 +134,6 @@ function applyWakePrivacy(motion, activities) {
 }
 
 const recoveryRests=applyWakePrivacy(motion,data.activities);
-const alignedLabels=await loadActivityLabels(participant,selectedDay.date);
 const displayActivities=alignedLabels.activities;
 window.review.activityLabelRevision=alignedLabels.schema;
 let handoffModule, handoff;
@@ -115,7 +152,7 @@ if(motion.wakeRevision&&location.pathname.includes('/simulation/cohort-pages/sit
  const review=document.createElement('a');review.href='../../waking/index.html?participant='+participant;review.textContent='Morning review';
  document.querySelector('#sequence-link').after(' · ',review);
 }
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),roomObjects=[],curtains=[],allCurtains={},ceiling=[],fixtures={bedroom:[],floorlamp:[]};let actor,bones,rootBone;const segments=motion.segments;let t=21600,playing=false,mode='cameras',group='follow',last=0,dirty=true,renderBusy=false;
+const loader=enableFullTextureCache(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)),roomObjects=[],curtains=[],allCurtains={},ceiling=[],fixtures={bedroom:[],floorlamp:[]};let actor,bones,rootBone;const segments=motion.segments;let t=21600,playing=false,mode='cameras',group='follow',last=0,dirty=true,renderBusy=false;
 const defs=[
  {id:'STUDY · A',room:'study',p:[-3.50,-10.94,2.73],to:[-.35,-8.9,.7],fov:70},
  {id:'STUDY · B',room:'study',p:[1.5,-7.82,2.73],to:[-.9,-9.5,.7],fov:70},
@@ -143,41 +180,49 @@ async function repairMissingTextureChannels(gltf,path){
  for(const [mat,a] of gltf.parser.associations){if(!mat.isMaterial||!Number.isInteger(a?.materials))continue;const d=j.materials[a.materials],pbr=d.pbrMetallicRoughness||{};
   for(const [field,info,color]of [['map',pbr.baseColorTexture,true],['metalnessMap',pbr.metallicRoughnessTexture,false],['roughnessMap',pbr.metallicRoughnessTexture,false],['normalMap',d.normalTexture,false],['aoMap',d.occlusionTexture,false],['emissiveMap',d.emissiveTexture,true]]){
    if(!info||mat[field])continue;const uri=j.images?.[j.textures?.[info.index]?.source]?.uri;if(!uri)continue;const key=info.index+'-'+color;
-   if(!loaded.has(key)){let tex;for(let attempt=0;attempt<3&&!tex;attempt++){try{tex=await new THREE.TextureLoader().loadAsync(new URL(uri,base).href+'?repair='+attempt);}catch(e){if(attempt===2)throw e;}}
+   if(!loaded.has(key)){let tex;for(let attempt=0;attempt<3&&!tex;attempt++){try{tex=await loadHouseTexture(new THREE.TextureLoader(),new URL(uri,base).href+'?repair='+attempt);}catch(e){if(attempt===2)throw e;}}
     tex.flipY=false;tex.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;tex.channel=info.texCoord||0;tex.anisotropy=8;const tr=info.extensions?.KHR_texture_transform;if(tr){if(tr.offset)tex.offset.fromArray(tr.offset);if(tr.scale)tex.repeat.fromArray(tr.scale);if(tr.rotation)tex.rotation=tr.rotation;tex.channel=tr.texCoord??tex.channel;}tex.needsUpdate=true;loaded.set(key,tex);
    }mat[field]=loaded.get(key);mat.needsUpdate=true;(stats.recoveredTextureChannels??=[]).push({material:mat.name,field,uri});
   }
  }
 }
 
-for(const [i,f] of house.files.entries()){
- window.houseStartup.stage(`Loading House v102 · ${f.room.replace(/^\d+_/,'')} (${i+1}/${house.files.length})`);
- const gltf=await loader.loadAsync('../house/'+f.path);await repairMissingTextureChannels(gltf,'../house/'+f.path);await quality.apply(gltf.scene);scene.add(gltf.scene);roomObjects.push(gltf.scene);
- gltf.scene.traverse(o=>{
-  let meta=o;while(meta&&!meta.userData.source_root)meta=meta.parent;const u=meta?.userData||{};
-  if(o.isMesh){o.userData.source_room=u.source_room;const box=new THREE.Box3().setFromObject(o),extent=box.getSize(new THREE.Vector3());o.castShadow=Math.max(extent.x,extent.y,extent.z)>.04 && o.geometry.attributes.position.count<100000;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m)){if(v?.isTexture){const k=v.channel?'uv'+v.channel:'uv';if(!o.geometry.attributes[k]&&o.geometry.attributes.uv)o.geometry.setAttribute(k,o.geometry.attributes.uv);}}if(u.ceiling){o.layers.set(1);ceiling.push(o)};for(const m of Array.isArray(o.material)?o.material:[o.material]){m.envMapIntensity=.8;if(m.map)m.map.anisotropy=8;if(m.normalMap)m.normalMap.anisotropy=8;if(m.emissive){if(!m.userData.baseEmit)m.userData.baseEmit=m.emissive.clone();if(/CeilingLight|FloorLamp|Chandelier|Downlight|Pendant|Spotlight|DeskLamp/.test(u.source_root||''))m.emissiveIntensity=0;}if(m.transmission>.1){m.transparent=true;m.opacity=1;m.depthWrite=false;o.castShadow=false;}}
-   if((u.source_root||'').includes('04_Bedroom__CeilingLight'))fixtures.bedroom.push(o);if((u.source_root||'').includes('FloorLamp_ABO'))fixtures.floorlamp.push(o);
-   if(o.morphTargetInfluences&&(u.source_root||'').includes('Curtain')){const r=({'01_Living':'living_room','04_Bedroom':'bedroom','05_Study':'study','06_Balcony':'living_room'})[u.source_room];if(r)(allCurtains[r]??=[]).push(o);}
-   if((u.source_root||'').includes('02_Dining__Smartphone'))o.visible=false;
-  }
- });
- await new Promise(r=>setTimeout(r,20));
+let sceneAssembled=false;
+async function loadHouseAndActor() {
+ for(const [i,f] of house.files.entries()){
+  window.houseStartup.stage(`Loading House v102 · ${f.room.replace(/^\d+_/,'')} (${i+1}/${house.files.length})`);
+  const gltf=await loader.loadAsync('../house/'+f.path);await repairMissingTextureChannels(gltf,'../house/'+f.path);await quality.apply(gltf.scene);scene.add(gltf.scene);roomObjects.push(gltf.scene);
+  gltf.scene.traverse(o=>{
+   let meta=o;while(meta&&!meta.userData.source_root)meta=meta.parent;const u=meta?.userData||{};
+   if(o.isMesh){o.userData.source_room=u.source_room;const box=new THREE.Box3().setFromObject(o),extent=box.getSize(new THREE.Vector3());o.castShadow=Math.max(extent.x,extent.y,extent.z)>.04 && o.geometry.attributes.position.count<100000;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m)){if(v?.isTexture){const k=v.channel?'uv'+v.channel:'uv';if(!o.geometry.attributes[k]&&o.geometry.attributes.uv)o.geometry.setAttribute(k,o.geometry.attributes.uv);}}if(u.ceiling){o.layers.set(1);ceiling.push(o)};for(const m of Array.isArray(o.material)?o.material:[o.material]){m.envMapIntensity=.8;if(m.map)m.map.anisotropy=8;if(m.normalMap)m.normalMap.anisotropy=8;if(m.emissive){if(!m.userData.baseEmit)m.userData.baseEmit=m.emissive.clone();if(/CeilingLight|FloorLamp|Chandelier|Downlight|Pendant|Spotlight|DeskLamp/.test(u.source_root||''))m.emissiveIntensity=0;}if(m.transmission>.1){m.transparent=true;m.opacity=1;m.depthWrite=false;o.castShadow=false;}}
+    if((u.source_root||'').includes('04_Bedroom__CeilingLight'))fixtures.bedroom.push(o);if((u.source_root||'').includes('FloorLamp_ABO'))fixtures.floorlamp.push(o);
+    if(o.morphTargetInfluences&&(u.source_root||'').includes('Curtain')){const r=({'01_Living':'living_room','04_Bedroom':'bedroom','05_Study':'study','06_Balcony':'living_room'})[u.source_room];if(r)(allCurtains[r]??=[]).push(o);}
+    if((u.source_root||'').includes('02_Dining__Smartphone'))o.visible=false;
+   }
+  });
+ }
+ const entryLanding=await createEntryLanding(THREE,scene);
+ const detachedLeaves = new Set(['door_01_mesh_00.002','door_02_mesh_00.001']);
+ const spareLeaves = topMatches(scene,o=>o.userData.source_root==='OBJROOT__00_Shared__SharedDoors' && detachedLeaves.has(o.userData.source_object));
+ stats.unplacedDoorTemplates = spareLeaves.map(o=>o.userData.source_object);
+ for(const leaf of spareLeaves)leaf.removeFromParent();
+ repairSurfaceLayers(scene,stats);
+ window.houseStartup.stage('Preparing the character…');const ag=await loader.loadAsync(actorAsset(motion));actor=ag.scene;scene.add(actor);const boneMap=new Map();actor.traverse(o=>{o.frustumCulled=false;if(o.isBone)boneMap.set(o.name,o);if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m)){if(v?.isTexture){const k=v.channel?'uv'+v.channel:'uv';if(!o.geometry.attributes[k]&&o.geometry.attributes.uv)o.geometry.setAttribute(k,o.geometry.attributes.uv);}}for(const m of Array.isArray(o.material)?o.material:[o.material]){m.envMapIntensity=.5;if(m.map)m.map.anisotropy=8}}});for(const [obj,a]of ag.parser.associations)if(Number.isInteger(a.nodes)){const n=ag.parser.json.nodes[a.nodes]?.name;if(n)boneMap.set(n,obj)}bones=motion.bone_names.map(n=>boneMap.get(n)||boneMap.get(THREE.PropertyBinding.sanitizeNodeName(n)));if(bones.some(b=>!b))throw Error('Current character joint mapping is incomplete');rootBone=bones[motion.parents.indexOf(-1)];
+ stats.appearance=await dressParticipant(participant,actor);
+ sceneAssembled=true;
+ return entryLanding;
 }
-const entryLanding=await createEntryLanding(THREE,scene);
-const detachedLeaves = new Set(['door_01_mesh_00.002','door_02_mesh_00.001']);
-const spareLeaves = topMatches(scene,o=>o.userData.source_root==='OBJROOT__00_Shared__SharedDoors' && detachedLeaves.has(o.userData.source_object));
-stats.unplacedDoorTemplates = spareLeaves.map(o=>o.userData.source_object);
-for(const leaf of spareLeaves)leaf.removeFromParent();
-repairSurfaceLayers(scene,stats);
-window.houseStartup.stage('Preparing the character…');const ag=await loader.loadAsync(motion.actor.replace('../threejs-house-preview_01/phase01/actor/','../engine/phase01/actor/'));actor=ag.scene;scene.add(actor);const boneMap=new Map();actor.traverse(o=>{o.frustumCulled=false;if(o.isBone)boneMap.set(o.name,o);if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const v of Object.values(m)){if(v?.isTexture){const k=v.channel?'uv'+v.channel:'uv';if(!o.geometry.attributes[k]&&o.geometry.attributes.uv)o.geometry.setAttribute(k,o.geometry.attributes.uv);}}for(const m of Array.isArray(o.material)?o.material:[o.material]){m.envMapIntensity=.5;if(m.map)m.map.anisotropy=8}}});for(const [obj,a]of ag.parser.associations)if(Number.isInteger(a.nodes)){const n=ag.parser.json.nodes[a.nodes]?.name;if(n)boneMap.set(n,obj)}bones=motion.bone_names.map(n=>boneMap.get(n)||boneMap.get(THREE.PropertyBinding.sanitizeNodeName(n)));if(bones.some(b=>!b))throw Error('Current character joint mapping is incomplete');rootBone=bones[motion.parents.indexOf(-1)];
-stats.appearance=await dressParticipant(participant,actor);
-await loadMotions(segments,new URL(selectedDay.base,location.href));
+const [entryLanding,physicalReport,propSpecs]=await Promise.all([
+ loadHouseAndActor(),dayJSON('interaction-checks.json'),dayJSON('props.json'),
+ loadMotions(segments,new URL(selectedDay.base,location.href),(done,total)=>{
+  if(sceneAssembled)window.houseStartup.stage('Preparing motion clips · '+done+' / '+total);
+ })
+]);
 window.houseStartup.stage('Preparing doors, lighting and camera views…');
 // Replace only the wardrobe cabinet/leaves with the closed derivative; clothes remain untouched.
 const wardrobeOld=[];scene.traverse(o=>{if(o.userData.source_root==='OBJROOT__04_Bedroom__Wardrobe_W03_01')wardrobeOld.push(o)});for(const o of wardrobeOld)o.removeFromParent();
 const wardrobeClosed=await loader.loadAsync('../materials/assets/wardrobe-closed.glb');await quality.apply(wardrobeClosed.scene);scene.add(wardrobeClosed.scene);stats.wardrobeInitial='closed';
-const physicalReport=await fetch(dayBase+'interaction-checks.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Missing interaction checks for '+participant);return r.json()});
-const initialDeltas=new Map();scene.updateMatrixWorld(true);const propSpecs=await fetch(dayBase+'props.json',{cache:'no-cache'}).then(r=>r.json()),propNodes={};
+const initialDeltas=new Map(),propNodes={};scene.updateMatrixWorld(true);
 bindShortPauseProps(propSpecs,pauseBindings);
 if(handoff)handoffModule.applyTransfers(propSpecs,handoff,motion);
 const conv=new THREE.Matrix4().set(1,0,0,0,0,0,1,0,0,-1,0,0,0,0,0,1),invConv=conv.clone().invert();
