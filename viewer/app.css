@@ -254,7 +254,8 @@ button.activity-block:hover, button.activity-block:focus-visible { filter: brigh
   .modes .ui-icon, .state-toggle .ui-icon { width: 15px; height: 15px; }
   .state-toggle label { font-size: 13px; padding-inline: 6px; gap: 4px; }
   .day-picker { gap: 3px; }
-  #detail-mode { width: 86px; }
+  .brand-name { font-size: 19px; }
+  #detail-mode { width: 94px; font-size: 13px; }
   #participant { width: 51px; }
   .calendar input { width: 109px; padding-inline: 3px; }
   .calendar button { width: 20px; }
