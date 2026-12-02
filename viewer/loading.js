@@ -44,5 +44,5 @@
   window.addEventListener('error', e => { if(e.target === window && e.message) api.fail(e.message); });
   window.addEventListener('unhandledrejection', e => api.fail(e.reason));
   const timer = setInterval(() => { if (panel.hidden || failed) clearInterval(timer); else update(); }, 400);
-  import('./app.js?v=replay-layout-20261202-2').catch(api.fail);
+  import('./app.js?v=design-20261202-1').catch(api.fail);
 })();

@@ -55,9 +55,12 @@ const paths = {
   bed: '<path d="M3 4v17m18-9v9M3 17h18M6 8h5v5H6zM3 13h18v4M12 8h6l3 5"/>',
   bath: '<path d="M2 13h20v2a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6v-2ZM5 13V4a3 3 0 0 1 6 0M7 21v2m10-2v2"/>',
   balcony: '<path d="M2 12h20M4 12v10m5-10v10m6-10v10m5-10v10M2 22h20M12 1v2m-7 1 2 2m12-2-2 2M6 10a6 6 0 0 1 12 0"/>',
+  temperature: '<path d="M9 14.1V5a3 3 0 1 1 6 0v9.1a5 5 0 1 1-6 0Z"/><path d="M12 8v9"/><circle cx="12" cy="18" r="1.1"/>',
+  humidity: '<path d="M12 2.5C10 6.1 5.5 10.6 5.5 15a6.5 6.5 0 0 0 13 0c0-4.4-4.5-8.9-6.5-12.5Z"/><path d="M9 15.4a3 3 0 0 0 2.6 2.9"/>',
+  disclosure: '<path d="m6.5 9.5 5.5 5.5 5.5-5.5"/>',
   device: '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M9 5h6M11 19h2"/>'
 };
-const svg = key => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[key] || paths.device}</svg>`;
+const svg = (key, markerClass) => `<svg${markerClass ? ` class="${markerClass}" width="15" height="15"` : ''} focusable="false" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${paths[key] || paths.device}</svg>`;
 const roomIcon = {'Living room':'sofa','Dining room':'dining',Kitchen:'kitchen',Study:'study',Bedroom:'bed',Bathroom:'bath',Balcony:'balcony',Entry:'door'};
 
 export function deviceKind(device) {
@@ -206,7 +209,7 @@ export function createDeviceDashboard({container,devices,initial = {}}) {
     const grid = section.querySelector('.device-card-grid');
     for (const device of devices.filter(d=>d.room===room)) {
       const card = document.createElement('details'); card.className='device-card'; card.dataset.deviceId=device.id;
-      card.innerHTML = `<summary aria-label="${escape(device.name)}: show state details"><div class="device-card-main"><span class="device-icon">${svg(deviceKind(device))}</span><span class="device-copy"><strong>${escape(device.name)}</strong><span class="device-primary"></span><small class="device-secondary"></small></span><span class="device-expand" aria-hidden="true">⌄</span></div><div class="device-meter" hidden><span></span></div></summary><dl class="device-fields"></dl><div class="device-updated"></div><div class="device-identity">${escape(device.id)}</div>`;
+      card.innerHTML = `<summary aria-label="${escape(device.name)}: show state details"><div class="device-card-main"><span class="device-icon">${svg(deviceKind(device))}</span><span class="device-copy"><strong>${escape(device.name)}</strong><span class="device-primary"></span><small class="device-secondary"></small></span>${svg('disclosure','device-expand')}</div><div class="device-meter" hidden><span></span></div></summary><dl class="device-fields"></dl><div class="device-updated"></div><div class="device-identity">${escape(device.id)}</div>`;
       grid.append(card); cardNodes.set(device.id,{card,model:null,source:null,lastChange:null});
     }
   }
@@ -235,8 +238,13 @@ export function createDeviceDashboard({container,devices,initial = {}}) {
       const state=states?.[sensor?.id] ?? initial[sensor?.id] ?? {};
       const temp=knownValue(state.temperature_c), humidity=knownValue(state.humidity_percent);
       const env=section.querySelector('.room-environment');
-      const envHTML=[number(temp)?`<span title="Recorded room temperature"><b class="temperature-mark">°</b>${niceNumber(temp)}°C</span>`:'',number(humidity)?`<span title="Recorded room humidity"><b class="humidity-mark">◈</b>${niceNumber(humidity)}%</span>`:''].join('');
-      if(env.innerHTML!==envHTML)env.innerHTML=envHTML;
+      const tempText=number(temp) ? `${niceNumber(temp)}°C` : '';
+      const humidityText=number(humidity) ? `${niceNumber(humidity)}%` : '';
+      if(env.textContent!==tempText+humidityText) {
+        const temperatureReading=tempText ? `<span title="Recorded room temperature">${svg('temperature','temperature-mark')}${tempText}</span>` : '';
+        const humidityReading=humidityText ? `<span title="Recorded room humidity">${svg('humidity','humidity-mark')}${humidityText}</span>` : '';
+        env.innerHTML=temperatureReading+humidityReading;
+      }
     }
     for (const device of dirty) {
       const node=cardNodes.get(device.id),model=node.model,card=node.card;

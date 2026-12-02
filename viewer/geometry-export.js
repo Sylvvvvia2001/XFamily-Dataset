@@ -172,7 +172,11 @@ export function installGeometryExport(ctx){
       return zip(files);
     }finally{ctx.restore(saved);}
   }
-  const button=document.createElement('button');button.id='export-geometry';button.type='button';button.textContent='Export depth and normals';
+  const button = document.createElement('button');
+  button.id = 'export-geometry';
+  button.type = 'button';
+  button.className = 'control-with-icon';
+  button.innerHTML = '<svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><use href="#replay-icon-download"></use></svg><span class="button-label">Export depth and normals</span>';
   button.title='Download the current fixed-camera pair and calibration (PNG + JSON, 1280 × 960). Overview and Free view export the activity room.';
   document.querySelector('.viewbar').append(button);
   const status=document.createElement('span');status.setAttribute('role','status');button.after(status);
