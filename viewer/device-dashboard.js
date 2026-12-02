@@ -193,9 +193,10 @@ export function createDeviceDashboard({container,devices,initial = {}}) {
   const byId = new Map(devices.map(device => [device.id,device]));
   if (byId.size !== devices.length) throw new Error('Duplicate device IDs in dashboard.');
   container.classList.add('device-dashboard');
-  container.setAttribute('aria-label','Read-only device states at the selected time');
-  container.innerHTML = '<div class="home-status-summary"></div><div class="home-status-rooms"></div>';
+  container.setAttribute('aria-label','Device states at the selected time');
+  container.innerHTML = '<div class="home-status-summary"><div><span class="home-status-dot" aria-hidden="true"></span><strong></strong><span class="home-active-count"></span></div><time></time></div><div class="home-status-rooms"></div>';
   const summary = container.querySelector('.home-status-summary'), roomContainer = container.querySelector('.home-status-rooms');
+  const deviceCount = summary.querySelector('strong'), activeField = summary.querySelector('.home-active-count'), clockField = summary.querySelector('time');
   const cardNodes = new Map(), roomNodes = new Map();
   const rooms = [...new Set(devices.map(device=>device.room))];
   for (const room of rooms) {
@@ -224,8 +225,10 @@ export function createDeviceDashboard({container,devices,initial = {}}) {
       if(node.model.active)activeCount++;
       node.card.classList.toggle('recent-state',lastChange!==null&&time>=lastChange&&time-lastChange<3);
     }
-    const summaryHTML=`<div><span class="home-status-dot"></span><strong>${selected.length} devices</strong><span>${activeCount} active</span></div><time>${escape(clock(time))}</time><span class="read-only-label">READ ONLY</span>`;
-    if (summary.innerHTML!==summaryHTML) summary.innerHTML=summaryHTML;
+    const countText = `${selected.length} devices`, activeText = `${activeCount} active`, timeText = clock(time);
+    if (deviceCount.textContent!==countText) deviceCount.textContent=countText;
+    if (activeField.textContent!==activeText) activeField.textContent=activeText;
+    if (clockField.textContent!==timeText) clockField.textContent=timeText;
     for (const [room,section] of roomNodes) {
       section.hidden=filter!=='all'&&room!==filter;
       const sensor=devices.find(d=>d.room===room&&deviceKind(d)==='sensor');
@@ -240,8 +243,10 @@ export function createDeviceDashboard({container,devices,initial = {}}) {
       card.querySelector('.device-updated').textContent=node.lastChange===null?'Initial state':`Last state change · ${clock(node.lastChange)}`;
       card.dataset.tone=model.tone; card.dataset.active=String(model.active); card.dataset.changed=String(model.changed);
       card.querySelector('.device-primary').textContent=model.primary;
-      card.querySelector('.device-secondary').textContent=model.secondary;
-      card.querySelector('.device-secondary').hidden=!model.secondary;
+      const secondary = card.querySelector('.device-secondary');
+      secondary.textContent=model.secondary;
+      secondary.title=model.secondary;
+      secondary.hidden=!model.secondary;
       card.querySelector('summary').setAttribute('aria-label',`${device.name}: ${model.primary}. Show recorded state details.`);
       const meter=card.querySelector('.device-meter'); meter.hidden=!model.bar;
       if(model.bar){meter.dataset.tone=model.bar.color;meter.title=`${model.bar.label}${model.bar.label.includes('%')?'':` ${Math.round(model.bar.value)}%`}`;meter.setAttribute('role','meter');meter.setAttribute('aria-label',model.bar.label);meter.setAttribute('aria-valuenow',String(model.bar.value));meter.setAttribute('aria-valuemin','0');meter.setAttribute('aria-valuemax','100');meter.firstElementChild.style.width=`${model.bar.value}%`;}

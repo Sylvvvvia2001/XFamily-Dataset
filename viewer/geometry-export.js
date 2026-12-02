@@ -172,21 +172,16 @@ export function installGeometryExport(ctx){
       return zip(files);
     }finally{ctx.restore(saved);}
   }
-  const button=document.createElement('button');button.id='export-geometry';button.textContent='Export depth + normals';
+  const button=document.createElement('button');button.id='export-geometry';button.type='button';button.textContent='Export depth and normals';
   button.title='Download the current fixed-camera pair and calibration (PNG + JSON, 1280 × 960). Overview and Free view export the activity room.';
-  const duration=document.createElement('select');
-  duration.setAttribute('aria-label','Geometry export length');
-  for(const [value,text] of [[1,'Current frame'],[15,'Next second']]){
-    const opt=document.createElement('option');opt.value=value;opt.textContent=text;duration.append(opt);
-  }
-  document.querySelector('.viewbar').append(duration,button);
+  document.querySelector('.viewbar').append(button);
   const status=document.createElement('span');status.setAttribute('role','status');button.after(status);
   button.onclick=async()=>{
     if(ctx.busy())return;
     button.disabled=true;status.textContent='Exporting…';
     try{
       const first=Math.min(Math.ceil(ctx.end*15)-1,Math.max(Math.ceil(ctx.start*15),Math.round(ctx.time()*15)));
-      const room=ctx.room(),count=Math.min(+duration.value,Math.ceil(ctx.end*15)-first),blob=await archive(first,count,room);
+      const blob=await archive(first,1,ctx.room());
       const link=document.createElement('a'),url=URL.createObjectURL(blob);
       link.href=url;link.download=participant+'_'+date+'_'+first+'_geometry.zip';link.click();
       setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent='Downloaded';
