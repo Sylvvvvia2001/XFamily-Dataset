@@ -372,9 +372,9 @@ function renderCameraTiles() {
    const top = edge(r.top - box.top, lastHeight), bottom = edge(r.bottom - box.top, lastHeight);
    const w = right - left, h = bottom - top;
    if (w <= 0 || h <= 0) continue;
-   const y = renderer.backend.isWebGPUBackend ? top : lastHeight - bottom;
-   renderer.setViewport(left, y, w, h);
-   renderer.setScissor(left, y, w, h);
+   // WebGPURenderer also converts top-origin coordinates for its WebGL fallback.
+   renderer.setViewport(left, top, w, h);
+   renderer.setScissor(left, top, w, h);
    const camera = cameras[Number(tile.dataset.camera)];
    camera.aspect = w/h;
    camera.updateProjectionMatrix();
