@@ -1,0 +1,14 @@
+{
+  "revision": "rendered-activity-labels.1",
+  "days": 420,
+  "dates": [
+    "2026-05-11",
+    "2026-07-19"
+  ],
+  "recordSchema": "volunteer-records_20261201_v7",
+  "labels": "https://sylvvvvia2001.github.io/XFamily-Dataset/activity-label-review/index.json",
+  "review": "https://sylvvvvia2001.github.io/XFamily-Dataset/activity-label-review/",
+  "activitiesAndLogTimesChanged": false,
+  "scoring": "Use timestamped evaluationSegments with scoreEligible=true. Whole-activity summaries and nonvisual context are not frame labels.",
+  "provenance": "Rendered household routines; original records are retained separately."
+}
