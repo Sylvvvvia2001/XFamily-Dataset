@@ -19,7 +19,7 @@ import {splitWardrobeDoors} from './wardrobe.js';
 import {createSequenceRuntime as defaultSequenceRuntime} from './sequence-runtime.js?v=registered-contact-01';
 
 import {createHouseLighting} from './lighting.js?v=native-motion-04';
-import {createDeviceDashboard} from './device-dashboard.js?v=design-20261202-1';
+import {createDeviceDashboard,describeLog} from './device-dashboard.js?v=log-20261202-1';
 import {createMaterialQuality} from './material-quality.js?v=startup-1';
 import {createRoutineDetails} from './runtime-details.js?v=device-clock-2';
 import {createEntryLanding} from './entry-landing.js';
@@ -337,11 +337,32 @@ function stateSummary(st){const a=[];if(st.is_on)a.push(st.is_on.status==='known
 const dashboard=createDeviceDashboard({container:$('devices'),devices:data.devices,initial:data.initial});
 const deviceById=new Map(data.devices.map(d=>[d.id,d]));const ev=[...data.logs.map(l=>({...l,type:'command'})),...data.events.map(e=>({...e,type:'state'}))].sort((a,b)=>a.t-b.t||(a.eventOrder||0)-(b.eventOrder||0));
 let lastEventSignature='';
+const notice = $('home-log-notice');
+const noticeDevice = notice.querySelector('.home-log-device'), noticeDetail = notice.querySelector('.home-log-detail');
+let latestEvent = null, noticeEvent = null, noticeRoom = 'all';
+function updateLogNotice() {
+ const room = $('device-filter').value;
+ const current = latestEvent && t >= latestEvent.t && t < latestEvent.t + 3 ? latestEvent : null;
+ if (current === noticeEvent && room === noticeRoom) return;
+ noticeEvent = current;
+ noticeRoom = room;
+ if (!current) {
+  notice.hidden = true;
+  noticeDevice.textContent = noticeDetail.textContent = '';
+  notice.removeAttribute('title');
+  return;
+ }
+ const {name, detail} = describeLog(current, deviceById, room);
+ noticeDevice.textContent = name;
+ noticeDetail.textContent = detail;
+ notice.title = name + ' — ' + detail;
+ notice.hidden = false;
+}
 function eventClock(time){
  const ms=Math.round((time-Math.floor(time))*1000);
  return ms>0&&ms<1000?clock(time).replace(/^(\d\d:\d\d:\d\d)/,'$1.'+String(ms).padStart(3,'0')):clock(Math.round(time));
 }
-function telemetry(){const filter=$('device-filter').value;const relevant=e=>filter==='all'||(e.type==='command'?deviceById.get(e.deviceId)?.room===filter:e.changes.some(c=>deviceById.get(c.deviceId)?.room===filter));const past=ev.filter(e=>e.t<=t&&relevant(e));$('counts').textContent=`${deviceClock.commandCount} / ${data.logs.length} commands · ${deviceClock.eventCount} / ${data.events.length} state events`;
+function telemetry(){const filter=$('device-filter').value;const relevant=e=>filter==='all'||(e.type==='command'?deviceById.get(e.deviceId)?.room===filter:e.changes.some(c=>deviceById.get(c.deviceId)?.room===filter));const past=ev.filter(e=>e.t<=t&&relevant(e));latestEvent=past.at(-1)??null;$('counts').textContent=`${deviceClock.commandCount} / ${data.logs.length} commands · ${deviceClock.eventCount} / ${data.events.length} state events`;
  const eventSignature=filter+'|'+past.length+'|'+(past.at(-1)?.id||'');if(eventSignature!==lastEventSignature){lastEventSignature=eventSignature;$('events').innerHTML=past.length?past.slice(-70).reverse().map(e=>{let title,details;if(e.type==='command'){const d=deviceById.get(e.deviceId);title=`${(d?.roomLabel || nice(d?.room||'House'))} · ${d?.name||e.deviceId}`;details=e.functionCalls.map(c=>`${nice(c.function)} ${Object.values(c.parameters||{}).join(' ')}`).join(' + ')+` · ${e.initiator} / ${e.trigger}${data.wakeCommandConflicts?.[e.id] ? ' · recorded change / physical press infeasible at this time' : data.commandExecution?.[e.id] ? ' · performed by phone (remote control)' : ''}`}else{title=e.changes.map(c=>{const d=deviceById.get(c.deviceId);return `${d?.roomLabel || nice(d?.room || 'House')} · ${d?.name || c.deviceId}`}).join(', ');details=e.changes.map(c=>Object.entries(c.values).map(([k,v])=>`${nice(k)} → ${v.status==='known'?v.value??'none':v.status}`).join(' · ')).join('; ')+` · ${e.source}`;}return `<div class="event ${e.type==='command'?'command':''} ${t-e.t<3?'flash':''}" data-t="${e.t}" title="${esc(e.id)}"><time>${eventClock(e.t)}</time><div class="event-title">${esc(title)}<p>${esc(details)}</p></div></div>`}).join(''):'<div class="event"><span>No trigger yet.</span></div>';
  $('events').querySelectorAll('[data-t]').forEach(el=>el.onclick=()=>{playing=false;sample(+el.dataset.t);});}for(const row of $('events').querySelectorAll('[data-t]'))row.classList.toggle('flash',t-Number(row.dataset.t)<3);
  dashboard.render(states,filter,t,deviceClock.changedAt);}
@@ -361,13 +382,13 @@ function updatePlayControl() {
  playButton.title = label;
  playIcon.setAttribute('href', playing ? '#replay-icon-pause' : '#replay-icon-play');
 }
-function ui(){const second=Math.floor(t);$('timeline').value=t;$('clock').textContent=clock(t);updatePlayControl();$('skill').textContent=active.title;$('execution-note').hidden=!(active.unsupported||active.executionStatus==='motion_reference_unbound_prop');$('execution-note').innerHTML=active.unsupported?'<b>Action not animated</b><span>'+(/route|stance|placement/i.test(active.executionReason||'')?'A compatible placement or route is still pending.':'No compatible motion is currently bound to this step.')+' The activity and device timelines continue.</span>':active.executionStatus==='motion_reference_unbound_prop'?'<b>Body motion only</b><span>A required held object is not bound for this step.</span>':'';awayIndicator.hidden=!active.outside||!!active.privacy;$('privacy').hidden=!maskFootage(active);$('privacy').querySelector('b').textContent=active.privacy?'PRIVACY':active.outside?'AWAY':active.textOnly?'TEXT ONLY':/route|stance|placement/i.test(active.executionReason||'')?'PLACEMENT PENDING':'MOTION UNAVAILABLE';$('privacy').querySelector('small').textContent=active.privacy_reason||active.unsupportedReason||active.executionReason||active.title||'Personal activity';$('jump').value=active.id;const activity=displayActivities.find(a=>a.t0<=t&&a.t1>t);$('activity').textContent=active.displayActivity||activity?.label||'Unlabelled interval';$('activity-evidence').textContent='HIGH-LEVEL ACTIVITY · '+participant;tiles();$('tiles').querySelectorAll('time').forEach(e=>e.textContent=clock(t));const uiStamp=second+'/'+deviceClock.eventCount+'/'+deviceClock.commandCount;if(uiStamp!==lastUi){telemetry();lastUi=uiStamp;}window.review.time=t;window.review.privacy=!!active.privacy;window.review.segment=active.id;window.review.skill=active.skill;window.review.state=states;}
+function ui(){const second=Math.floor(t);$('timeline').value=t;$('clock').textContent=clock(t);updatePlayControl();$('skill').textContent=active.title;$('execution-note').hidden=!(active.unsupported||active.executionStatus==='motion_reference_unbound_prop');$('execution-note').innerHTML=active.unsupported?'<b>Action not animated</b><span>'+(/route|stance|placement/i.test(active.executionReason||'')?'A compatible placement or route is still pending.':'No compatible motion is currently bound to this step.')+' The activity and device timelines continue.</span>':active.executionStatus==='motion_reference_unbound_prop'?'<b>Body motion only</b><span>A required held object is not bound for this step.</span>':'';awayIndicator.hidden=!active.outside||!!active.privacy;$('privacy').hidden=!maskFootage(active);$('privacy').querySelector('b').textContent=active.privacy?'PRIVACY':active.outside?'AWAY':active.textOnly?'TEXT ONLY':/route|stance|placement/i.test(active.executionReason||'')?'PLACEMENT PENDING':'MOTION UNAVAILABLE';$('privacy').querySelector('small').textContent=active.privacy_reason||active.unsupportedReason||active.executionReason||active.title||'Personal activity';$('jump').value=active.id;const activity=displayActivities.find(a=>a.t0<=t&&a.t1>t);$('activity').textContent=active.displayActivity||activity?.label||'Unlabelled interval';$('activity-evidence').textContent='HIGH-LEVEL ACTIVITY · '+participant;tiles();$('tiles').querySelectorAll('time').forEach(e=>e.textContent=clock(t));const uiStamp=second+'/'+deviceClock.eventCount+'/'+deviceClock.commandCount;if(uiStamp!==lastUi){telemetry();lastUi=uiStamp;}updateLogNotice();window.review.time=t;window.review.privacy=!!active.privacy;window.review.segment=active.id;window.review.skill=active.skill;window.review.state=states;}
 for(const s of segments){const o=document.createElement('option');o.value=s.id;o.textContent=`${s.clock_start} · ${s.title}`;$('jump').append(o)}
 mountActivityBand($('activity-band'), $('activity-tooltip'), displayActivities, data.startSeconds ?? 21600, data.endSeconds ?? data.duration, clock, time => { playing=false; sample(time); });
 for(const room of [...new Set(data.devices.map(d=>d.room))]){const o=document.createElement('option');o.value=room;o.textContent=nice(room);$('device-filter').append(o)}
 
 function setMode(v){mode=v;$('stage').dataset.view=v;controls.enabled=v==='free';$('tiles').hidden=v==='free';$('camera-mode').classList.toggle('active',v==='cameras');$('free-mode').classList.toggle('active',v==='free');$('camera-mode').setAttribute('aria-pressed',String(v==='cameras'));$('free-mode').setAttribute('aria-pressed',String(v==='free'));$('focus').hidden=$('reset').hidden=v!=='free';$('room').hidden=v==='free';if($('hint'))$('hint').hidden=v!=='free';dirty=true;}
-$('camera-mode').onclick=()=>setMode('cameras');$('free-mode').onclick=()=>setMode('free');$('room').onchange=()=>{group=$('room').value;tiles()};$('reset').onclick=reset;$('focus').onclick=()=>{const pos=rootBone.getWorldPosition(new THREE.Vector3());controls.target.copy(pos);const r=followedRoom();const view=defs.find(d=>d.room===r);if(view){free.position.copy(P(view.p));free.position.y+=.20;}else free.position.copy(pos).add(new THREE.Vector3(0,4,3));controls.update();dirty=true;};$('play').onclick=()=>{playing=!playing;if(t>=data.duration)sample(data.startSeconds??21600);ui()};$('timeline').oninput=()=>{playing=false;sample(+$('timeline').value)};$('jump').onchange=()=>{playing=false;sample(segments.find(s=>s.id===$('jump').value).start)};$('device-filter').onchange=telemetry;
+$('camera-mode').onclick=()=>setMode('cameras');$('free-mode').onclick=()=>setMode('free');$('room').onchange=()=>{group=$('room').value;tiles()};$('reset').onclick=reset;$('focus').onclick=()=>{const pos=rootBone.getWorldPosition(new THREE.Vector3());controls.target.copy(pos);const r=followedRoom();const view=defs.find(d=>d.room===r);if(view){free.position.copy(P(view.p));free.position.y+=.20;}else free.position.copy(pos).add(new THREE.Vector3(0,4,3));controls.update();dirty=true;};$('play').onclick=()=>{playing=!playing;if(t>=data.duration)sample(data.startSeconds??21600);ui()};$('timeline').oninput=()=>{playing=false;sample(+$('timeline').value)};$('jump').onchange=()=>{playing=false;sample(segments.find(s=>s.id===$('jump').value).start)};$('device-filter').onchange=()=>{telemetry();updateLogNotice();};
 // Project CSS tile edges onto the same pixel grid as the shared canvas.
 function renderCameraTiles() {
  const box = renderer.domElement.getBoundingClientRect();

@@ -97,6 +97,41 @@ export function formatField(key, entry) {
   return human(value);
 }
 
+// Use the changed fields when an event also includes a snapshot of the whole device.
+export function describeLog(event, devices, room) {
+  const change = event.changes?.find(c => room === 'all' || devices.get(c.deviceId)?.room === room);
+  const id = change?.deviceId ?? event.deviceId;
+  const device = devices.get(id);
+  const name = [device?.roomLabel ?? human(device?.room ?? event.room), device?.name ?? event.deviceLabel ?? id].filter(Boolean).join(' · ');
+  if (event.type === 'command') {
+    const calls = event.functionCalls?.length ? event.functionCalls : [{function:event.action, parameters:event.parameters}];
+    const detail = calls.slice(0, 2).map(call => {
+      const action = String(call.function ?? 'Command').replaceAll('_', ' ');
+      const args = Object.values(call.parameters ?? {}).map(v => typeof v === 'string' && v.includes('://') ? mediaCaption(v) : v);
+      return [action.charAt(0).toUpperCase() + action.slice(1), ...args].join(' ');
+    }).join(' · ');
+    return {name, detail};
+  }
+  const delta = event.deltaChanges?.find(c => c.deviceId === id)?.values;
+  const fields = Object.entries(delta && Object.keys(delta).length ? delta : change?.values ?? {});
+  // Lead with power or door state, even if the wire format lists other fields first.
+  const rank = key => ['is_on', 'door_state', 'operating_state', 'playback_state'].includes(key) ? 0 : 1;
+  fields.sort(([a], [b]) => rank(a) - rank(b));
+  const detail = fields.slice(0, 2).map(([key, entry]) => {
+    const value = knownValue(entry);
+    if (key === 'is_on' && typeof value === 'boolean') return value ? 'On' : 'Off';
+    if (key === 'brightness' && number(value)) return `${Math.round(value / (/ceiling_light/.test(id) ? 255 : 100) * 100)}% brightness`;
+    if (key === 'door_state' && typeof value === 'string') return 'Door ' + value;
+    if (key === 'temperature_c' || key === 'color_temperature_k' || key === 'illuminance_lux') return formatField(key, entry);
+    if (key === 'humidity_percent') return formatField(key, entry) + ' humidity';
+    if (key === 'position_percent_open') return formatField(key, entry) + ' open';
+    if (key === 'motion_state' && value === 'detected') return 'Motion detected';
+    if (key === 'media_url' && typeof value === 'string') return mediaCaption(value);
+    return human(key).replace(/ State$/, '') + ' · ' + formatField(key, entry);
+  }).join(' · ');
+  return {name, detail:detail || 'State reported'};
+}
+
 export function describeDevice(device, state = {}, initial = {}) {
   const value = key => knownValue(state[key]);
   const kind = deviceKind(device), power = value('is_on'), operating = value('operating_state'), playback = value('playback_state');
