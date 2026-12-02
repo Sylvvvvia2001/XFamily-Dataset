@@ -84,3 +84,21 @@
 .device-updated {padding:.25rem .8rem 0;color:#555;font-size:.75rem;}
 
 .replay-identity .brand{white-space:nowrap;letter-spacing:.025em}.replay-identity .brand small{display:inline;margin-left:.25rem;letter-spacing:.08em}.replay-identity nav{display:flex;gap:.8rem;margin-top:.25rem}.replay-identity nav a{color:#4b554f;text-decoration:underline;text-underline-offset:.18em;font-size:.78rem}.replay-identity nav a:focus-visible{outline:2px solid #536e69;outline-offset:3px}
+
+/* Preview texture sits below the camera stamp and outside the renderer's canvas. */
+@media screen {
+  #tiles .tile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(to bottom, transparent 0 3px, rgba(12, 16, 15, .06) 3px 4px),
+      url("camera-grain.png");
+    background-size: auto, 216px 162px;
+    background-repeat: repeat;
+  }
+  #tiles .tile:nth-child(even)::before {
+    background-position: 0 1px, 59px 37px;
+  }
+}
