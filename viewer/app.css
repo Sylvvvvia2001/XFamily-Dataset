@@ -271,6 +271,9 @@ time, #clock, .end, .calendar input, #speed, .device-fields dd, .device-identity
   .section-head #counts { font-size: 14px; }
   .event { grid-template-columns: minmax(0,1fr); gap: 4px; padding: 11px 2px; }
 }
+@media (min-width: 375px) and (max-width: 400px) {
+  #export-geometry { padding-inline: 8px; gap: 5px; }
+}
 @media (max-width: 374px) {
   :root { --gutter: 11px; --header-height: 149px; }
   header { gap: 7px 5px; }
